@@ -20,6 +20,28 @@ mvn verify          # compile and run the tests
 mvn -q exec:java    # start the console app
 ```
 
+## Using the app
+
+Choose options by typing their number. Entering `0` goes back or exits.
+
+**Main menu**
+1. **Browse teachers:** each teacher's subject, specialisation and rate per session.
+2. **Check a teacher's availability:** pick a teacher and a date to see their free one-hour slots.
+3. **Sign in or register:** enter your phone number. If it isn't registered yet, you'll be asked for your name and address.
+
+**Client menu** (after signing in)
+1. **View my wards.**
+2. **Add a ward:** the child's name and class, e.g. `JHS 2`.
+3. **Book a session:**
+   1. Pick a ward and a teacher.
+   2. Enter a date as `dd/MM/yyyy`.
+   3. Pick one of the teacher's free slots.
+   4. Confirm the summary, which includes the fee.
+4. **View my bookings:** all your sessions in date order, with the total fee for upcoming ones.
+5. **Cancel a booking:** choose one of your upcoming sessions.
+
+If you enter something invalid, such as a wrong date format, an option that doesn't exist or a badly formatted phone number, the app explains the problem and asks again.
+
 ## Architecture
 
 The app has three layers. Each one depends only on the interfaces of the layer beneath it:
