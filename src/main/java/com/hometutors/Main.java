@@ -17,7 +17,11 @@ import com.hometutors.service.impl.BookingServiceImpl;
 import com.hometutors.service.impl.ClientServiceImpl;
 import com.hometutors.service.impl.TeacherServiceImpl;
 import com.hometutors.ui.console.ConsoleApp;
+import com.hometutors.ui.console.ConsoleIO;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
 import java.time.Clock;
 import java.time.ZoneId;
 
@@ -46,6 +50,8 @@ public final class Main {
         BookingService bookingService = new BookingServiceImpl(
                 bookingRepository, clientRepository, wardRepository, teacherRepository, bookingPolicy);
 
-        new ConsoleApp(System.out, teacherService, clientService, bookingService).run();
+        ConsoleIO io = new ConsoleIO(
+                new BufferedReader(new InputStreamReader(System.in, Charset.defaultCharset())), System.out);
+        new ConsoleApp(io, teacherService, clientService, bookingService).run();
     }
 }

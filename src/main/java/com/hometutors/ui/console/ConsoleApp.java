@@ -4,12 +4,11 @@ import com.hometutors.service.BookingService;
 import com.hometutors.service.ClientService;
 import com.hometutors.service.TeacherService;
 
-import java.io.PrintStream;
 import java.util.Objects;
 
 /**
- * Presentation layer entry point. Talks to the user through the console and
- * delegates every action to the service layer. It never touches repositories directly.
+ * Presentation layer entry point. Builds the screens and runs the main menu.
+ * Screens talk only to the service layer, never to repositories.
  */
 public final class ConsoleApp {
 
@@ -18,23 +17,27 @@ public final class ConsoleApp {
                        HOME TUTORS BOOKING
             ==========================================""";
 
-    private final PrintStream out;
-    private final TeacherService teacherService;
-    private final ClientService clientService;
-    private final BookingService bookingService;
+    private final ConsoleIO io;
+    private final MainMenu mainMenu;
 
-    public ConsoleApp(PrintStream out,
+    public ConsoleApp(ConsoleIO io,
                       TeacherService teacherService,
                       ClientService clientService,
                       BookingService bookingService) {
-        this.out = Objects.requireNonNull(out);
-        this.teacherService = Objects.requireNonNull(teacherService);
-        this.clientService = Objects.requireNonNull(clientService);
-        this.bookingService = Objects.requireNonNull(bookingService);
+        this.io = Objects.requireNonNull(io);
+        BookingFlow bookingFlow = new BookingFlow(io, clientService, teacherService, bookingService);
+        ClientMenu clientMenu = new ClientMenu(io, clientService, teacherService, bookingService, bookingFlow);
+        SignInFlow signInFlow = new SignInFlow(io, clientService);
+        this.mainMenu = new MainMenu(io, teacherService, bookingService, signInFlow, clientMenu);
     }
 
     public void run() {
-        out.println(BANNER);
-        out.println("Menu coming soon: browse teachers, register clients and wards, book sessions.");
+        io.println(BANNER);
+        try {
+            mainMenu.run();
+        } catch (InputClosedException e) {
+            io.println();
+        }
+        io.println("Thank you for using Home Tutors. Goodbye!");
     }
 }
