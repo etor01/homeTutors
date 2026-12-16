@@ -14,9 +14,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BookingPolicyTest {
 
@@ -49,6 +53,22 @@ class BookingPolicyTest {
         assertThrows(ValidationException.class, () -> policy.checkCanBook(TODAY, LocalTime.of(10, 0)));
         assertThrows(ValidationException.class, () -> policy.checkCanBook(TODAY, LocalTime.of(9, 0)));
         assertThrows(ValidationException.class, () -> policy.checkCanBook(TODAY.minusDays(1), LocalTime.of(16, 0)));
+    }
+
+    @Test
+    void sessionStartTimesRunHourlyFromSevenToNineteen() {
+        List<LocalTime> times = policy.sessionStartTimes();
+
+        assertEquals(13, times.size());
+        assertEquals(LocalTime.of(7, 0), times.getFirst());
+        assertEquals(LocalTime.of(19, 0), times.getLast());
+    }
+
+    @Test
+    void isUpcomingOnlyForConfirmedSessionsThatHaveNotStarted() {
+        assertTrue(policy.isUpcoming(booking(TOMORROW, LocalTime.of(16, 0))));
+        assertFalse(policy.isUpcoming(booking(TOMORROW, LocalTime.of(16, 0)).cancel()));
+        assertFalse(policy.isUpcoming(booking(TODAY, LocalTime.of(9, 0))));
     }
 
     @Test

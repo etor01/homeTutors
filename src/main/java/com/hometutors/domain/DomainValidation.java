@@ -4,7 +4,6 @@ import com.hometutors.exception.ValidationException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.regex.Pattern;
 
 /**
  * Shared guard clauses for domain records. Keeps invariant checks in one place
@@ -13,9 +12,6 @@ import java.util.regex.Pattern;
 final class DomainValidation {
 
     static final int MONEY_SCALE = 2;
-
-    /** Ghanaian local mobile format: a leading 0 followed by nine digits, e.g. 0240000001. */
-    private static final Pattern PHONE_PATTERN = Pattern.compile("0\\d{9}");
 
     private DomainValidation() {
     }
@@ -43,11 +39,11 @@ final class DomainValidation {
 
     /** Accepts spaces or dashes for readability and stores the digits only. */
     static String requireValidPhone(String phoneNumber) {
-        String normalised = PhoneNumbers.normalise(requireNonBlank(phoneNumber, "Phone number"));
-        if (!PHONE_PATTERN.matcher(normalised).matches()) {
-            throw new ValidationException("Phone number must be 10 digits starting with 0, e.g. 0240000001");
+        String nonBlank = requireNonBlank(phoneNumber, "Phone number");
+        if (!PhoneNumbers.isValid(nonBlank)) {
+            throw new ValidationException("Phone number must be " + PhoneNumbers.FORMAT_HINT);
         }
-        return normalised;
+        return PhoneNumbers.normalise(nonBlank);
     }
 
     static BigDecimal requirePositiveAmount(BigDecimal amount, String fieldName) {

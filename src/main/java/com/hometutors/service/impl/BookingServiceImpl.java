@@ -13,12 +13,15 @@ import com.hometutors.repository.WardRepository;
 import com.hometutors.service.BookingPolicy;
 import com.hometutors.service.BookingService;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
 
 public final class BookingServiceImpl implements BookingService {
+
+    private static final BigDecimal ZERO_GHS = new BigDecimal("0.00");
 
     private final BookingRepository bookingRepository;
     private final ClientRepository clientRepository;
@@ -73,6 +76,34 @@ public final class BookingServiceImpl implements BookingService {
     public List<Booking> bookingsForClient(long clientId) {
         requireClientExists(clientId);
         return bookingRepository.findByClientId(clientId);
+    }
+
+    @Override
+    public List<LocalTime> availableSlots(long teacherId, LocalDate date) {
+        if (!teacherRepository.existsById(teacherId)) {
+            throw new NotFoundException("Teacher", teacherId);
+        }
+        if (date == null) {
+            throw new ValidationException("Date is required");
+        }
+        return bookingPolicy.sessionStartTimes().stream()
+                .filter(startTime -> bookingPolicy.hasNotStarted(date, startTime))
+                .filter(startTime -> !bookingRepository.existsActiveForTeacherAt(teacherId, date, startTime))
+                .toList();
+    }
+
+    @Override
+    public List<Booking> upcomingBookingsForClient(long clientId) {
+        return bookingsForClient(clientId).stream()
+                .filter(bookingPolicy::isUpcoming)
+                .toList();
+    }
+
+    @Override
+    public BigDecimal upcomingFeesTotal(long clientId) {
+        return upcomingBookingsForClient(clientId).stream()
+                .map(Booking::fee)
+                .reduce(ZERO_GHS, BigDecimal::add);
     }
 
     private void requireClientExists(long clientId) {

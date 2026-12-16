@@ -165,6 +165,64 @@ class BookingServiceImplTest {
     }
 
     @Test
+    void availableSlotsListsEveryHourOnAFreeFutureDay() {
+        List<LocalTime> slots = bookingService.availableSlots(mathsTeacher.id(), TOMORROW);
+
+        assertEquals(13, slots.size());
+        assertEquals(LocalTime.of(7, 0), slots.getFirst());
+        assertEquals(LocalTime.of(19, 0), slots.getLast());
+    }
+
+    @Test
+    void availableSlotsExcludesBookedAndPastTimes() {
+        bookMaths(TOMORROW, FOUR_PM);
+        LocalDate today = LocalDate.of(2027, 1, 11);
+
+        assertFalse(bookingService.availableSlots(mathsTeacher.id(), TOMORROW).contains(FOUR_PM));
+        assertTrue(bookingService.availableSlots(englishTeacher.id(), TOMORROW).contains(FOUR_PM));
+        // "Now" is 10:00 today, so the first free slot is 11:00.
+        assertEquals(LocalTime.of(11, 0), bookingService.availableSlots(mathsTeacher.id(), today).getFirst());
+        assertTrue(bookingService.availableSlots(mathsTeacher.id(), today.minusDays(1)).isEmpty());
+    }
+
+    @Test
+    void availableSlotsRejectsUnknownTeacherOrMissingDate() {
+        assertThrows(NotFoundException.class, () -> bookingService.availableSlots(UNKNOWN_ID, TOMORROW));
+        assertThrows(ValidationException.class, () -> bookingService.availableSlots(mathsTeacher.id(), null));
+    }
+
+    @Test
+    void upcomingFeesTotalSumsOnlyConfirmedFutureSessions() {
+        bookMaths(TOMORROW, FOUR_PM);
+        bookingService.book(client.id(), ward.id(), englishTeacher.id(), TOMORROW, FOUR_PM.plusHours(1));
+        Booking cancelled = bookMaths(TOMORROW, FOUR_PM.plusHours(2));
+        bookingService.cancel(cancelled.id());
+        bookingRepository.save(new Booking(bookingRepository.nextId(), client.id(), ward.id(), mathsTeacher.id(),
+                Subject.MATHS, LocalDate.of(2027, 1, 10), FOUR_PM, mathsTeacher.ratePerSession(),
+                BookingStatus.CONFIRMED));
+
+        BigDecimal expected = mathsTeacher.ratePerSession().add(englishTeacher.ratePerSession());
+        assertEquals(expected, bookingService.upcomingFeesTotal(client.id()));
+    }
+
+    @Test
+    void upcomingBookingsForClientExcludesCancelledAndStartedSessions() {
+        Booking upcoming = bookMaths(TOMORROW, FOUR_PM);
+        bookingService.cancel(bookMaths(TOMORROW, FOUR_PM.plusHours(1)).id());
+        bookingRepository.save(new Booking(bookingRepository.nextId(), client.id(), ward.id(), mathsTeacher.id(),
+                Subject.MATHS, LocalDate.of(2027, 1, 11), LocalTime.of(9, 0), mathsTeacher.ratePerSession(),
+                BookingStatus.CONFIRMED));
+
+        assertEquals(List.of(upcoming), bookingService.upcomingBookingsForClient(client.id()));
+    }
+
+    @Test
+    void upcomingFeesTotalIsZeroWithoutBookingsAndRejectsUnknownClient() {
+        assertEquals(new BigDecimal("0.00"), bookingService.upcomingFeesTotal(client.id()));
+        assertThrows(NotFoundException.class, () -> bookingService.upcomingFeesTotal(UNKNOWN_ID));
+    }
+
+    @Test
     void bookingsForClientReturnsOnlyThatClientsBookings() {
         Booking first = bookMaths(TOMORROW, FOUR_PM);
         Booking second = bookMaths(TOMORROW, FOUR_PM.plusHours(1));

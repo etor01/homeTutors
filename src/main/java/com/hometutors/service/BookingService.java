@@ -2,6 +2,7 @@ package com.hometutors.service;
 
 import com.hometutors.domain.Booking;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -33,4 +34,27 @@ public interface BookingService {
 
     /** @throws com.hometutors.exception.NotFoundException if the client does not exist */
     List<Booking> bookingsForClient(long clientId);
+
+    /**
+     * The client's confirmed bookings that have not started yet, i.e. the ones that can still be cancelled.
+     *
+     * @throws com.hometutors.exception.NotFoundException if the client does not exist
+     */
+    List<Booking> upcomingBookingsForClient(long clientId);
+
+    /**
+     * Start times on the date when the teacher is free and the session would still
+     * be in the future, earliest first.
+     *
+     * @throws com.hometutors.exception.NotFoundException   if the teacher does not exist
+     * @throws com.hometutors.exception.ValidationException if no date is given
+     */
+    List<LocalTime> availableSlots(long teacherId, LocalDate date);
+
+    /**
+     * Total fees, in GHS, of the client's confirmed sessions that have not started yet.
+     *
+     * @throws com.hometutors.exception.NotFoundException if the client does not exist
+     */
+    BigDecimal upcomingFeesTotal(long clientId);
 }
