@@ -44,13 +44,28 @@ class BookingTest {
     }
 
     @Test
-    void occupiesSlotOnlyWhenActiveAndSameTeacherDateAndTime() {
+    void occupiesTeacherSlotOnlyWhenActiveAndSameTeacherDateAndTime() {
         Booking booking = confirmedBooking(FOUR_PM);
 
-        assertTrue(booking.occupiesSlot(4, DATE, FOUR_PM));
-        assertFalse(booking.occupiesSlot(5, DATE, FOUR_PM));
-        assertFalse(booking.occupiesSlot(4, DATE.plusDays(1), FOUR_PM));
-        assertFalse(booking.occupiesSlot(4, DATE, FOUR_PM.plusHours(1)));
-        assertFalse(booking.cancel().occupiesSlot(4, DATE, FOUR_PM));
+        assertTrue(booking.occupiesTeacherSlot(4, DATE, FOUR_PM));
+        assertFalse(booking.occupiesTeacherSlot(5, DATE, FOUR_PM));
+        assertFalse(booking.occupiesTeacherSlot(4, DATE.plusDays(1), FOUR_PM));
+        assertFalse(booking.occupiesTeacherSlot(4, DATE, FOUR_PM.plusHours(1)));
+        assertFalse(booking.cancel().occupiesTeacherSlot(4, DATE, FOUR_PM));
+    }
+
+    @Test
+    void occupiesWardSlotOnlyWhenActiveAndSameWardDateAndTime() {
+        Booking booking = confirmedBooking(FOUR_PM);
+
+        assertTrue(booking.occupiesWardSlot(3, DATE, FOUR_PM));
+        assertFalse(booking.occupiesWardSlot(9, DATE, FOUR_PM));
+        assertFalse(booking.occupiesWardSlot(3, DATE, FOUR_PM.plusHours(1)));
+        assertFalse(booking.cancel().occupiesWardSlot(3, DATE, FOUR_PM));
+    }
+
+    @Test
+    void startDateTimeCombinesDateAndStartTime() {
+        assertEquals(DATE.atTime(FOUR_PM), confirmedBooking(FOUR_PM).startDateTime());
     }
 }

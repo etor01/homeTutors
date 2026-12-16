@@ -5,12 +5,13 @@ import com.hometutors.exception.ValidationException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 /**
  * A one-hour tutoring session for a ward with a teacher.
  * Sessions always start on the hour, so two bookings clash exactly when
- * they share the same teacher, date and start time.
+ * they share the same date and start time and the same teacher or the same ward.
  *
  * @param id        unique identifier
  * @param clientId  id of the client who made the booking
@@ -61,11 +62,22 @@ public record Booking(
     }
 
     /** True when this booking is active and holds the given teacher's slot. */
-    public boolean occupiesSlot(long otherTeacherId, LocalDate otherDate, LocalTime otherStartTime) {
-        return isActive()
-                && teacherId == otherTeacherId
-                && date.equals(otherDate)
-                && startTime.equals(otherStartTime);
+    public boolean occupiesTeacherSlot(long otherTeacherId, LocalDate otherDate, LocalTime otherStartTime) {
+        return teacherId == otherTeacherId && occupiesSlot(otherDate, otherStartTime);
+    }
+
+    /** True when this booking is active and holds the given ward's slot. */
+    public boolean occupiesWardSlot(long otherWardId, LocalDate otherDate, LocalTime otherStartTime) {
+        return wardId == otherWardId && occupiesSlot(otherDate, otherStartTime);
+    }
+
+    /** The moment the session starts, used for "has it started yet?" checks. */
+    public LocalDateTime startDateTime() {
+        return LocalDateTime.of(date, startTime);
+    }
+
+    private boolean occupiesSlot(LocalDate otherDate, LocalTime otherStartTime) {
+        return isActive() && date.equals(otherDate) && startTime.equals(otherStartTime);
     }
 
     private static void requireStartOnTheHour(LocalTime startTime) {

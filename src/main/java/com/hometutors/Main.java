@@ -9,6 +9,7 @@ import com.hometutors.repository.inmemory.InMemoryClientRepository;
 import com.hometutors.repository.inmemory.InMemoryTeacherRepository;
 import com.hometutors.repository.inmemory.InMemoryWardRepository;
 import com.hometutors.repository.seed.TeacherSeedData;
+import com.hometutors.service.BookingPolicy;
 import com.hometutors.service.BookingService;
 import com.hometutors.service.ClientService;
 import com.hometutors.service.TeacherService;
@@ -17,11 +18,17 @@ import com.hometutors.service.impl.ClientServiceImpl;
 import com.hometutors.service.impl.TeacherServiceImpl;
 import com.hometutors.ui.console.ConsoleApp;
 
+import java.time.Clock;
+import java.time.ZoneId;
+
 /**
  * Composition root: builds the object graph (repositories, then services, then UI)
  * and starts the console application. No other class creates its own dependencies.
  */
 public final class Main {
+
+    /** Session times are entered and checked in Ghana local time. */
+    private static final ZoneId GHANA_TIME_ZONE = ZoneId.of("Africa/Accra");
 
     private Main() {
     }
@@ -33,10 +40,11 @@ public final class Main {
         BookingRepository bookingRepository = new InMemoryBookingRepository();
         TeacherSeedData.seed(teacherRepository);
 
+        BookingPolicy bookingPolicy = new BookingPolicy(Clock.system(GHANA_TIME_ZONE));
         TeacherService teacherService = new TeacherServiceImpl(teacherRepository);
         ClientService clientService = new ClientServiceImpl(clientRepository, wardRepository);
         BookingService bookingService = new BookingServiceImpl(
-                bookingRepository, clientRepository, wardRepository, teacherRepository);
+                bookingRepository, clientRepository, wardRepository, teacherRepository, bookingPolicy);
 
         new ConsoleApp(System.out, teacherService, clientService, bookingService).run();
     }

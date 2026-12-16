@@ -40,11 +40,21 @@ Shared packages:
 
 ### Data integrity in memory
 
-- **Atomic, isolated writes:** each repository's write operations run one at a time (`synchronized`) over a `ConcurrentHashMap`. The booking repository checks for a clash and saves in a single step, so two bookings can't take the same teacher's slot.
+- **Atomic, isolated writes:** each repository's write operations run one at a time (`synchronized`) over a `ConcurrentHashMap`. The booking repository checks for a clash and saves in a single step, so two bookings can't take the same teacher's or ward's slot.
 - **Consistent:** domain records reject invalid data when they're created, and repositories enforce unique fields such as phone numbers.
 - **Isolated reads:** lists that come back can't be modified, and the records in them are immutable.
 - **Durable:** not provided. The data lives only in memory.
 
 ### Booking rules
 
-Every session lasts exactly one hour and starts on the hour. A teacher can't have two confirmed bookings with the same date and start time.
+Times are Ghana local time (`Africa/Accra`).
+
+- Every session lasts exactly one hour and starts on the hour.
+- A session can start at any hour from 07:00 to 19:00, on any day. The last session ends at 20:00.
+- A new booking must be for a future time.
+- The subject comes from the teacher. The fee is the teacher's rate at the time of booking, so later rate changes don't affect existing bookings.
+- A ward can be booked only by the client it's registered under.
+- No double-booking: a teacher can't have two confirmed sessions at the same date and start time, and neither can a ward. The repository checks both in the same atomic step as the save.
+- A booking can be cancelled only before it starts, and only once. Cancelling frees the slot.
+
+The time rules live in `BookingPolicy`, which reads the current time from an injected `Clock` so tests can use a fixed time.
