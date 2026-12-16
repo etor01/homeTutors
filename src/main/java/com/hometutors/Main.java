@@ -1,5 +1,20 @@
 package com.hometutors;
 
+import com.hometutors.repository.BookingRepository;
+import com.hometutors.repository.ClientRepository;
+import com.hometutors.repository.TeacherRepository;
+import com.hometutors.repository.WardRepository;
+import com.hometutors.repository.inmemory.InMemoryBookingRepository;
+import com.hometutors.repository.inmemory.InMemoryClientRepository;
+import com.hometutors.repository.inmemory.InMemoryTeacherRepository;
+import com.hometutors.repository.inmemory.InMemoryWardRepository;
+import com.hometutors.repository.seed.TeacherSeedData;
+import com.hometutors.service.BookingService;
+import com.hometutors.service.ClientService;
+import com.hometutors.service.TeacherService;
+import com.hometutors.service.impl.BookingServiceImpl;
+import com.hometutors.service.impl.ClientServiceImpl;
+import com.hometutors.service.impl.TeacherServiceImpl;
 import com.hometutors.ui.console.ConsoleApp;
 
 /**
@@ -12,6 +27,17 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        new ConsoleApp(System.out).run();
+        TeacherRepository teacherRepository = new InMemoryTeacherRepository();
+        ClientRepository clientRepository = new InMemoryClientRepository();
+        WardRepository wardRepository = new InMemoryWardRepository();
+        BookingRepository bookingRepository = new InMemoryBookingRepository();
+        TeacherSeedData.seed(teacherRepository);
+
+        TeacherService teacherService = new TeacherServiceImpl(teacherRepository);
+        ClientService clientService = new ClientServiceImpl(clientRepository, wardRepository);
+        BookingService bookingService = new BookingServiceImpl(
+                bookingRepository, clientRepository, wardRepository, teacherRepository);
+
+        new ConsoleApp(System.out, teacherService, clientService, bookingService).run();
     }
 }
