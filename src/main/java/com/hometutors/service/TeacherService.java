@@ -12,6 +12,7 @@ public interface TeacherService {
 
     List<Teacher> listAll();
 
+    /** @throws com.hometutors.exception.ValidationException if no subject is given */
     List<Teacher> findBySubject(Subject subject);
 
     /** @throws com.hometutors.exception.NotFoundException if no teacher has this id */

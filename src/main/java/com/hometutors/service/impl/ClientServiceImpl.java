@@ -2,6 +2,7 @@ package com.hometutors.service.impl;
 
 import com.hometutors.domain.Client;
 import com.hometutors.domain.Ward;
+import com.hometutors.exception.NotFoundException;
 import com.hometutors.repository.ClientRepository;
 import com.hometutors.repository.WardRepository;
 import com.hometutors.service.ClientService;
@@ -10,9 +11,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * Boilerplate: dependencies are wired; the business logic comes in the next iteration.
- */
 public final class ClientServiceImpl implements ClientService {
 
     private final ClientRepository clientRepository;
@@ -23,23 +21,35 @@ public final class ClientServiceImpl implements ClientService {
         this.wardRepository = Objects.requireNonNull(wardRepository);
     }
 
+    /** The repository enforces unique phone numbers atomically, so no separate check is needed here. */
     @Override
     public Client registerClient(String fullName, String phoneNumber, String address) {
-        throw NotYetImplemented.forOperation("ClientService.registerClient");
+        return clientRepository.save(new Client(clientRepository.nextId(), fullName, phoneNumber, address));
     }
 
     @Override
     public Optional<Client> findByPhoneNumber(String phoneNumber) {
-        throw NotYetImplemented.forOperation("ClientService.findByPhoneNumber");
+        if (phoneNumber == null || phoneNumber.isBlank()) {
+            return Optional.empty();
+        }
+        return clientRepository.findByPhoneNumber(phoneNumber);
     }
 
     @Override
     public Ward registerWard(long clientId, String fullName, String classGrade) {
-        throw NotYetImplemented.forOperation("ClientService.registerWard");
+        requireClientExists(clientId);
+        return wardRepository.save(new Ward(wardRepository.nextId(), clientId, fullName, classGrade));
     }
 
     @Override
     public List<Ward> wardsOf(long clientId) {
-        throw NotYetImplemented.forOperation("ClientService.wardsOf");
+        requireClientExists(clientId);
+        return wardRepository.findByClientId(clientId);
+    }
+
+    private void requireClientExists(long clientId) {
+        if (!clientRepository.existsById(clientId)) {
+            throw new NotFoundException("Client", clientId);
+        }
     }
 }
