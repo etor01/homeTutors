@@ -43,7 +43,7 @@ final class DomainValidation {
 
     /** Accepts spaces or dashes for readability and stores the digits only. */
     static String requireValidPhone(String phoneNumber) {
-        String normalised = requireNonBlank(phoneNumber, "Phone number").replaceAll("[\\s-]", "");
+        String normalised = PhoneNumbers.normalise(requireNonBlank(phoneNumber, "Phone number"));
         if (!PHONE_PATTERN.matcher(normalised).matches()) {
             throw new ValidationException("Phone number must be 10 digits starting with 0, e.g. 0240000001");
         }
